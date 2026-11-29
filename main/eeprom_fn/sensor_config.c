@@ -117,9 +117,9 @@ esp_err_t sensor_config_save(void) {
         ESP_LOGI(TAG_SENSOR, "Sensor config saved");
         for (int i = 0; i < 6; i++) {
             ESP_LOGI(TAG_SENSOR, "Sensor[%d]: id=%s, type=%d, name=%s", i, UnitSensorConfig.sensors[i].sensor_id, UnitSensorConfig.sensors[i].type, UnitSensorConfig.sensors[i].sensor_name);
-            
-            log_sensor_config_saved();
         }
+        log_sensor_config_saved();
+
     } else {
         ESP_LOGE(TAG_SENSOR, "Commit failed (%s)", esp_err_to_name(err));
         DLOG_ERROR("Sensor config save failed: Commit failed");
