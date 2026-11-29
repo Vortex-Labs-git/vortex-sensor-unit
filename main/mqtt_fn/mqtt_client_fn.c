@@ -46,27 +46,27 @@ extern const uint8_t _binary_ca_cert_pem_end[];
  * @param sub_topic  Sub-topic (e.g., "status", "state_data")
  * @param message    cJSON object to publish
  */
-static void mqtt_publish_message(const char *sub_topic, cJSON *message)
+bool mqtt_publish_message(const char *sub_topic, cJSON *message)
 {
     if (mqtt_client == NULL) {
         ESP_LOGE(TAG, "MQTT client not initialized");
-        return;
+        return false;
     }
 
     if (!mqtt_connected) {
         ESP_LOGW(TAG, "MQTT not connected, skipping publish");
-        return;
+        return false;
     }
 
     if (message == NULL || sub_topic == NULL) {
         ESP_LOGE(TAG, "Invalid publish arguments");
-        return;
+        return false;
     }
 
     char *json_str = cJSON_PrintUnformatted(message);
     if (json_str == NULL) {
         ESP_LOGE(TAG, "Failed to serialize JSON");
-        return;
+        return false;
     }
 
     // Construct full topic:
@@ -84,6 +84,16 @@ static void mqtt_publish_message(const char *sub_topic, cJSON *message)
     }
 
     free(json_str);
+    return msg_id >= 0;
+}
+
+
+/**
+ * @brief true while the MQTT client is connected to the broker
+ */
+bool mqtt_is_connected(void)
+{
+    return mqtt_client != NULL && mqtt_connected;
 }
 
 
@@ -95,7 +105,6 @@ static void mqtt_publish_message(const char *sub_topic, cJSON *message)
  * @brief Publish all sensorunit-related data:
  *        - state_data
  *        - status
- *        - error
  */
 void mqtt_publish_sensorunit_data( void) {
     
@@ -117,23 +126,9 @@ void mqtt_publish_sensorunit_data( void) {
         ESP_LOGI(TAG, "Sensor unit state data published");
     }
 
-    // Create and publish error data
-    cJSON *sensorunit_error = create_sensorunit_error();
-    if (sensorunit_error == NULL) {
-        ESP_LOGE(TAG, "Failed to create Sensor unit error");
-    } else {
-        cJSON *error_array = cJSON_GetObjectItem(sensorunit_error, "error");
-        if (cJSON_IsArray(error_array) && cJSON_GetArraySize(error_array) > 0) {
-            mqtt_publish_message("error", sensorunit_error);
-            ESP_LOGI(TAG, "Sensor unit error published");
-        } else {
-            ESP_LOGI(TAG, "No sensor errors, skipping publish");
-        }
-    }
 
     cJSON_Delete(sensorunit_state_data);
     cJSON_Delete(sensorunit_status);
-    cJSON_Delete(sensorunit_error);
 }
 
 

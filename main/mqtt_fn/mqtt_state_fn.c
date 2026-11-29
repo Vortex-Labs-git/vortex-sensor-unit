@@ -201,63 +201,24 @@ cJSON* create_sensorunit_state_data() {
 
 
 /*===============================================================
- *              CREATE JSON: SENSOR UNIT ERROR
+ *              CREATE JSON: SENSOR UNIT LOG (error / warn / info)
  *==============================================================*/
 
 /**
- * @brief Create JSON object for error reporting
+ * @brief Create JSON object for one device log entry (sent on .../error)
+ *        The timestamp is the time the event happened, not the send time.
  */
-cJSON* create_sensorunit_error() {
+cJSON* create_sensorunit_log(const DeviceLogEntry *entry) {
+    if (entry == NULL) return NULL;
 
     cJSON *json = cJSON_CreateObject();
+    if (json == NULL) return NULL;
 
-    char timestamp[32];
-    get_current_timestamp(timestamp, sizeof(timestamp));
-
-    cJSON_AddStringToObject(json, "event", "sensor_unit_error");
-    cJSON_AddStringToObject(json, "timestamp", timestamp);
+    cJSON_AddStringToObject(json, "event", "sensor_unit_log");
+    cJSON_AddStringToObject(json, "timestamp", entry->timestamp);
     cJSON_AddStringToObject(json, "device_id", deviceIdentity.device_id);
-
-    cJSON *error_array = cJSON_CreateArray();
-
-    AHT10Sensor in_snap;
-    xSemaphoreTake(InbuildsensorMutex, portMAX_DELAY);
-    in_snap = aht10Sensor;
-    xSemaphoreGive(InbuildsensorMutex);
-    if (strlen(in_snap.error_msg) > 0) {
-        /* Built-in Temperature */
-        cJSON *err = cJSON_CreateObject();
-        cJSON_AddStringToObject(err, "sensor_id", "S00");
-        cJSON_AddStringToObject(err, "error", in_snap.error_msg);
-        cJSON_AddItemToArray(error_array, err);
-
-        /* Built-in Humidity */
-        cJSON_AddStringToObject(err, "sensor_id", "S01");
-        cJSON_AddStringToObject(err, "error", in_snap.error_msg);
-        cJSON_AddItemToArray(error_array, err);
-    }
-
-
-    /* External sensors */
-    SensorMap ex_snap;
-    xSemaphoreTake(ExternalsensorMutex, portMAX_DELAY);
-    ex_snap = sensorMap;
-    xSemaphoreGive(ExternalsensorMutex);
-    for (int i = 0; i < 6; i++) {
-        if (!ex_snap.sensorS[i].available)
-            continue;
-
-        if (strlen(ex_snap.sensorS[i].error_msg) == 0)
-            continue;
-
-        cJSON *err = cJSON_CreateObject();
-
-        cJSON_AddStringToObject( err, "sensor_id", ex_snap.sensorS[i].sensor_id);
-        cJSON_AddStringToObject( err, "error", ex_snap.sensorS[i].error_msg);
-        cJSON_AddItemToArray(error_array, err);
-    }
-
-    cJSON_AddItemToObject(json, "error", error_array);
+    cJSON_AddStringToObject(json, "level", entry->level);
+    cJSON_AddStringToObject(json, "msg", entry->msg);
 
     return json;
 }

@@ -6,6 +6,8 @@
 
 #include "sensor_config.h"
 #include "global_fn/global_var.h"
+#include "sensor_fn/external_sensor.h"
+#include "log_fn/device_log.h"
 
 #define SENSOR_NVS_NAMESPACE   "sensor_cfg"
 #define SENSOR_NVS_KEY         "map"
@@ -20,6 +22,33 @@
 static const char *TAG_SENSOR = "sensor_storage";
 
 
+/**
+ * @brief Device log: one line with the saved sensor setup
+ *        e.g. "Sensors updated: S02 Moisture, S03 pH, S05 Water Level 2"
+ */
+static void log_sensor_config_saved(void)
+{
+    char text[DEVICE_LOG_MSG_LEN];
+    int  len = snprintf(text, sizeof(text), "Sensors updated:");
+    int  shown = 0;
+
+    for (int i = 0; i < 6; i++) {
+        const sensor_map_t *s = &UnitSensorConfig.sensors[i];
+        if (s->type == SENSOR_NONE) continue;
+
+        int n = snprintf(text + len, sizeof(text) - len, "%s%s %s",
+                         shown ? ", " : " ", s->sensor_id, sensor_type_to_string(s->type));
+        if (n < 0 || len + n >= (int)sizeof(text)) break;
+        len += n;
+        shown++;
+    }
+
+    if (shown == 0) {
+        DLOG_INFO("Sensors updated: none configured");
+    } else {
+        DLOG_INFO("%s", text);
+    }
+}
 
 esp_err_t sensor_config_load(void) {
     nvs_handle_t handle;
@@ -53,6 +82,7 @@ esp_err_t sensor_config_load(void) {
     }
 
     ESP_LOGE(TAG_SENSOR, "Failed to read sensor config (%s)", esp_err_to_name(err));
+    DLOG_ERROR("Sensor config read failed: %s", esp_err_to_name(err));
 
     return err;
 }
@@ -67,6 +97,7 @@ esp_err_t sensor_config_save(void) {
 
     if (err != ESP_OK) {
         ESP_LOGE(TAG_SENSOR, "Failed to open NVS (%s)", esp_err_to_name(err));
+        DLOG_ERROR("Sensor config save failed: Failed to open NVS");
         return err;
     }
 
@@ -74,8 +105,9 @@ esp_err_t sensor_config_save(void) {
 
     if (err != ESP_OK) {
         ESP_LOGE(TAG_SENSOR, "Failed to write sensor config (%s)", esp_err_to_name(err));
-
         nvs_close(handle);
+
+        DLOG_ERROR("Sensor config save failed: Failed to write blob");
         return err;
     }
 
@@ -85,9 +117,12 @@ esp_err_t sensor_config_save(void) {
         ESP_LOGI(TAG_SENSOR, "Sensor config saved");
         for (int i = 0; i < 6; i++) {
             ESP_LOGI(TAG_SENSOR, "Sensor[%d]: id=%s, type=%d, name=%s", i, UnitSensorConfig.sensors[i].sensor_id, UnitSensorConfig.sensors[i].type, UnitSensorConfig.sensors[i].sensor_name);
+            
+            log_sensor_config_saved();
         }
     } else {
         ESP_LOGE(TAG_SENSOR, "Commit failed (%s)", esp_err_to_name(err));
+        DLOG_ERROR("Sensor config save failed: Commit failed");
     }
 
     nvs_close(handle);
@@ -119,6 +154,7 @@ void sensor_config_restore_default(void) {
     UnitSensorConfig.sensors[5].type = (sensor_type_t)DEFAULT_S07_TYPE;
 
     sensor_config_save();
+    DLOG_WARN("Sensor config reset to default");
 
     ESP_LOGI(TAG_SENSOR, "Sensor configuration restored to defaults");
 }

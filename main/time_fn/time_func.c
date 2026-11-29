@@ -16,6 +16,7 @@
 #include "esp_log.h"
 
 #include "time_func.h"
+#include "log_fn/device_log.h"
 
 
 static const char *TAG_TIME = "TimeSync";
@@ -97,6 +98,8 @@ void obtain_time(void *pvParameters)
 
     } else {
         ESP_LOGW(TAG_TIME, "NTP Time sync failed, using default system time");
+
+        DLOG_WARN("NTP Time sync failed, using default system time");
     }
 
     vTaskDelete(NULL); // Delete task after finishing

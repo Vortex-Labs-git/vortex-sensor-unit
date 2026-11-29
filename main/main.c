@@ -19,6 +19,8 @@
 #include "sensor_fn/external_sensor.h"
 #include "sensor_fn/sensor_process.h"
 #include "wifi_supervisor.h"
+#include "log_fn/device_log.h"
+#include "log_fn/log_task.h"
 
 
 
@@ -50,6 +52,9 @@ void app_main(void)
     }
     ESP_ERROR_CHECK(ret);
 
+    // Device log: keeps unsent logs from before a restart, logs the restart reason
+    device_log_init();
+
     id_storage_load();
 
 #if CONFIG_ESP_WIFI_STA_MODE_RESET
@@ -79,6 +84,8 @@ void app_main(void)
 
     
     init_sensor_unit();
+
+    log_task_start();
 
 
     wifi_init_smart_mode();

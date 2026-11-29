@@ -16,6 +16,8 @@ idf_component_register(SRCS
                         "sensor_fn/external_sensor.c"
                         "sensor_fn/sensor_process.c"
                         "sensor_fn/aht10_sensor.c"
+                        "log_fn/device_log.c"
+                        "log_fn/log_task.c"
                         "webui_fn/webui_server.c"
                     INCLUDE_DIRS 
                         "."

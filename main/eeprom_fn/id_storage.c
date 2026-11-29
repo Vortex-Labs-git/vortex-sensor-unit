@@ -17,6 +17,7 @@
 #include "esp_log.h"
 
 #include "id_storage.h"
+#include "log_fn/device_log.h"
 
 
 /* ======================================================================== */
@@ -60,6 +61,8 @@ esp_err_t id_storage_load(void) {
     if (err != ESP_OK) {
         ESP_LOGW(TAG_ID, "No stored identity, seeding from menuconfig");
         id_storage_restore_default();
+
+        DLOG_ERROR("Identity load failed: Failed to open NVS");
         return ESP_OK;
     }
 
@@ -69,12 +72,16 @@ esp_err_t id_storage_load(void) {
     if (err != ESP_OK) {
         ESP_LOGW(TAG_ID, "Identity key missing (%s), seeding defaults",  esp_err_to_name(err));
         id_storage_restore_default();
+
+        DLOG_ERROR("Identity load failed: Failed to read blob");
         return ESP_OK;
     }
 
     if (strlen(deviceIdentity.device_id) == 0) {
         ESP_LOGW(TAG_ID, "Stored device_id empty, seeding defaults");
         id_storage_restore_default();
+
+        DLOG_ERROR("Identity load failed: Stored device_id empty");
         return ESP_OK;
     }
 
