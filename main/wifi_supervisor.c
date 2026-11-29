@@ -6,6 +6,7 @@
 #include "esp_netif.h"
 #include "esp_log.h"
 #include "esp_system.h"
+#include "log_fn/device_log.h"
 
 static const char *TAG = "WIFI_SUP______TASK";
 
@@ -71,6 +72,7 @@ static void wifi_supervisor_task(void *arg)
 
         } else if (strikes == STRIKES_RESTART_WIFI) {
             ESP_LOGW(TAG, "restarting wifi stack");
+            DLOG_WARN("WiFi offline ~3 min, restarting WiFi stack");
             esp_wifi_stop();
             vTaskDelay(pdMS_TO_TICKS(500));
             esp_wifi_start();   // STA_START handler reconnects
@@ -79,7 +81,7 @@ static void wifi_supervisor_task(void *arg)
             if (wifi_sup_valve_idle()) {
                 ESP_LOGE(TAG, "offline ~20 min — rebooting");
                 vTaskDelay(pdMS_TO_TICKS(200));  // let the log flush
-                esp_restart();
+                device_restart("WiFi offline 20 min");
             } else {
                 ESP_LOGW(TAG, "reboot deferred — valve is active");
             }

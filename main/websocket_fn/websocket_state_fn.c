@@ -14,6 +14,7 @@
 #include "eeprom_fn/sensor_config.h"
 #include "eeprom_fn/wifi_storage.h"
 #include "websocket_server_fn.h"
+#include "log_fn/device_log.h"
 
 
 /*---------------------------------------------------------------
@@ -373,7 +374,7 @@ void offline_data(cJSON *event, cJSON *json) {
                         err = sensor_config_save();
                         if (err == ESP_OK) {
                             ESP_LOGI(WEB_STATE_TAG,"Sensor configuration updated and saved, Restating ....");
-                            esp_restart();
+                            device_restart("Sensor config updated");
                         } else {
                             ESP_LOGE(WEB_STATE_TAG, "Failed to save configuration");
                         }
@@ -419,7 +420,7 @@ void offline_data(cJSON *event, cJSON *json) {
                     wifi_storage_save();
 
                     ESP_LOGI(WEB_STATE_TAG, "WiFi updated. Restarting...");
-                    esp_restart();
+                    device_restart("WiFi updated");
 
                 } else {
                     ESP_LOGI(WEB_STATE_TAG, "WiFi data unchanged. No action taken.");
