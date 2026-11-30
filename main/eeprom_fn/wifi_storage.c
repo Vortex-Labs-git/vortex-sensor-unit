@@ -14,8 +14,10 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "esp_log.h"
+#include "esp_err.h"
 
 #include "wifi_storage.h"
+#include "log_fn/device_log.h"
 
 /* ======================================================================== */
 /* ========================== CONFIGURATION =============================== */
@@ -87,11 +89,7 @@ esp_err_t wifi_storage_load(void)
     nvs_close(handle);
 
     if (err == ESP_OK) {
-        ESP_LOGI(TAG_WIFI,
-                 "WiFi loaded (ssid=%s,password=%s,set_wifi=%d)",
-                 wifiStaData.ssid,
-                 wifiStaData.password,
-                 wifiStaData.set_wifi);
+        ESP_LOGI(TAG_WIFI, "WiFi loaded (ssid=%s,password=%s,set_wifi=%d)", wifiStaData.ssid, wifiStaData.password, wifiStaData.set_wifi);
         return ESP_OK;
     } 
     
@@ -151,9 +149,9 @@ esp_err_t wifi_storage_save(void)
      */
     err = nvs_open(WIFI_NVS_NAMESPACE, NVS_READWRITE, &handle);
     if (err != ESP_OK) {
-        ESP_LOGE(TAG_WIFI,
-                 "Failed to open NVS (%s)",
-                 esp_err_to_name(err));
+        ESP_LOGE(TAG_WIFI, "Failed to open NVS (%s)", esp_err_to_name(err));
+
+        DLOG_ERROR("WiFi config save failed: Failed to open NVS");
         return err;
     }
 
@@ -165,6 +163,8 @@ esp_err_t wifi_storage_save(void)
     if (err != ESP_OK) {
         ESP_LOGE(TAG_WIFI, "Failed to write WiFi blob (%s)", esp_err_to_name(err));
         nvs_close(handle);
+
+        DLOG_ERROR("WiFi config save failed: Failed to write blob");
         return err;
     }
 
@@ -175,8 +175,18 @@ esp_err_t wifi_storage_save(void)
 
     if (err != ESP_OK) {
         ESP_LOGE(TAG_WIFI, "NVS commit failed (%s)", esp_err_to_name(err));
+
+        DLOG_ERROR("WiFi config save failed: Commit failed");
     } else {
         ESP_LOGI(TAG_WIFI, "WiFi saved to NVS");
+        ESP_LOGI(TAG_WIFI, "WiFi data (ssid=%s,password=%s,set_wifi=%d)", wifiStaData.ssid, wifiStaData.password, wifiStaData.set_wifi);
+
+        /* Device log (the password is never logged) */
+        if (wifiStaData.set_wifi) {
+            DLOG_INFO("WiFi updated: SSID %s", wifiStaData.ssid);
+        } else {
+            DLOG_INFO("WiFi reset to default: SSID %s", wifiStaData.ssid);
+        }
     }
 
     nvs_close(handle);
