@@ -57,6 +57,10 @@ void app_main(void)
 
     id_storage_load();
 
+#if CONFIG_DEVICE_ID_RESET
+    id_storage_restore_default();
+#endif
+
 #if CONFIG_ESP_WIFI_STA_MODE_RESET
     wifi_storage_restore_default();
 #endif

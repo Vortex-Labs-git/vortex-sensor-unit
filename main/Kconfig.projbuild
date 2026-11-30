@@ -64,6 +64,14 @@ menu "Device Configuration"
             default "SU202605001"
             help
                 Senssor unit Id.
+        
+        config DEVICE_ID_RESET
+            bool "Reset Device ID to Default"
+            default n
+            help
+                Restore the device ID (and the SoftAP SSID derived from it)
+                to the Sensor unit ID above on the next boot. Same pattern
+                as the WiFi and sensor config reset toggles.
 
         config WS_PASSKEY_VALUE
             string "WebSocket Passkey"
